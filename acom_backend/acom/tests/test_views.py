@@ -57,3 +57,10 @@ class ErroresHttpTest(AcomTestCase):
     def test_anonimo_es_redirigido_al_login(self):
         r = self.client.get(reverse("acom:lista_actividades"))
         self.assertEqual(r.status_code, 302)
+
+    def test_vista_kardex_muestra_resumen_y_campos(self):
+        self.client.force_login(self.estudiante)
+        r = self.client.get(reverse("acom:kardex"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Kárdex")
+        self.assertContains(r, "0.00")

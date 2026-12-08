@@ -6,7 +6,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .. import selectors
 from ..domain.exceptions import AcomError
 from ..models import ActividadComplementaria
-from ..services import inscripciones, kardex as servicio_kardex
+from ..services import inscripciones
+from ..services import kardex as servicio_kardex
 
 
 @login_required

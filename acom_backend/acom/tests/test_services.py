@@ -111,3 +111,43 @@ class SignalTest(AcomTestCase):
         for cb in callbacks:
             cb()
         recibidos.assert_called_once()
+
+
+class KardexServiceTest(AcomTestCase):
+    def _acreditar_en_categoria(self, estudiante, categoria, creditos="1.00"):
+        from acom.models import ActividadComplementaria
+
+        act = ActividadComplementaria.objects.create(
+            nombre=f"Act {categoria}",
+            categoria=categoria,
+            responsable=self.responsable,
+            creditos_valor=Decimal(creditos),
+        )
+        insc = inscripciones.inscribir(estudiante, act)
+        inscripciones.evaluar(insc.id, self.responsable, aprobado=True)
+        inscripciones.emitir_constancia(insc.id, self.responsable)
+        inscripciones.validar_y_registrar(insc.id, self.depto)
+
+    def test_kardex_incluye_todos_los_campos_en_cero_y_estado_liberado(self):
+        from acom.models import CategoriaActividad
+        from acom.services import kardex
+
+        datos = kardex.kardex(self.estudiante)
+        self.assertEqual(datos["total"], Decimal("0.00"))
+        self.assertEqual(datos["faltantes"], Decimal("5.00"))
+        self.assertFalse(datos["liberado"])
+        self.assertEqual(len(datos["por_campo"]), len(CategoriaActividad.choices))
+        self.assertTrue(all(v == Decimal("0.00") for v in datos["por_campo"].values()))
+
+    def test_estudiantes_liberables_filtra_quienes_cumplen_meta_y_limite(self):
+        from acom.models import CategoriaActividad
+        from acom.services import kardex
+
+        otro = User.objects.create_user("estudiante2", password="x")
+        for codigo, _ in CategoriaActividad.choices[:5]:
+            self._acreditar_en_categoria(self.estudiante, codigo, "1.00")
+        self._acreditar_en_categoria(otro, CategoriaActividad.INVESTIGACION, "2.00")
+
+        liberables = kardex.estudiantes_liberables()
+        self.assertEqual([e["username"] for e in liberables], [self.estudiante.username])
+        self.assertEqual(liberables[0]["total"], Decimal("5.00"))

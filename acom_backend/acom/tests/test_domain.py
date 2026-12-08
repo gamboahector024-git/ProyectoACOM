@@ -41,6 +41,27 @@ class ReglasTest(SimpleTestCase):
     def test_folio(self):
         self.assertEqual(reglas.generar_folio(42), "ACOM-000042")
 
+    def test_puede_liberar_cumple_meta_y_limite_por_campo(self):
+        por_campo = {
+            "investigacion": reglas.MAX_CREDITOS_POR_CAMPO,
+            "cursos": reglas.MAX_CREDITOS_POR_CAMPO,
+            "publicaciones": reglas.MAX_CREDITOS_POR_CAMPO,
+            "cultura": reglas.MAX_CREDITOS_POR_CAMPO,
+            "tutorias": reglas.MAX_CREDITOS_POR_CAMPO,
+            "impacto": Decimal("0.00"),
+        }
+        self.assertTrue(reglas.puede_liberar(Decimal("5.00"), por_campo))
+
+    def test_no_puede_liberar_si_falta_meta_o_excede_campo(self):
+        bajo_meta = {"investigacion": Decimal("1.00"), "cursos": Decimal("1.00")}
+        self.assertFalse(reglas.puede_liberar(Decimal("2.00"), bajo_meta))
+
+        excedido = {
+            "investigacion": reglas.MAX_CREDITOS_POR_CAMPO + Decimal("0.01"),
+            "cursos": Decimal("4.00"),
+        }
+        self.assertFalse(reglas.puede_liberar(Decimal("5.01"), excedido))
+
 
 class ReglaDeDependenciaTest(SimpleTestCase):
     def test_el_dominio_no_importa_django_ni_capas_superiores(self):
